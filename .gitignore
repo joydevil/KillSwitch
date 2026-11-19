@@ -1,5 +1,7 @@
 ﻿bin/
 obj/
+Release_Build/
+Installer_Out/
 .vs/
 *.user
 tags.json
