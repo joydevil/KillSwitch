@@ -48,7 +48,17 @@ namespace KillSwitch
             using var key = Registry.CurrentUser.CreateSubKey(AppReg);
             key.SetValue("MinimizeOnClose", val ? 1 : 0);
         }
+
+        public static bool GetHipsEnabled()
+        {
+            using var key = Registry.CurrentUser.CreateSubKey(AppReg);
+            return (int)(key.GetValue("HipsEnabled", 1) ?? 1) == 1;
+        }
+
+        public static void SetHipsEnabled(bool val)
+        {
+            using var key = Registry.CurrentUser.CreateSubKey(AppReg);
+            key.SetValue("HipsEnabled", val ? 1 : 0);
+        }
     }
 }
-
-

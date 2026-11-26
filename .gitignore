@@ -4,6 +4,6 @@ Release_Build/
 Installer_Out/
 .vs/
 *.user
-tags.json
+*.suo
 watchlist.json
-dns_backup.json
+tags.json

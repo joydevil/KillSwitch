@@ -16,7 +16,8 @@ namespace KillSwitch
         private string _currentTab = "Radar";
         private WinForms.NotifyIcon? _trayIcon;
         private bool _forceExit = false;
-        private bool _isCmdMode = false; public bool GlobalScanRequested { get; set; } = false;
+        private bool _isCmdMode = false;
+        public bool GlobalScanRequested { get; set; } = false;
         private TextBox? _bigOutBox;
 
         public MainWindow()
@@ -25,7 +26,6 @@ namespace KillSwitch
             Loaded += MainWindow_Loaded;
             Closing += MainWindow_Closing;
         }
-
         private void MainWindow_Loaded(object sender, RoutedEventArgs e)
         {
             SetupTrayIcon();
@@ -33,13 +33,20 @@ namespace KillSwitch
             if (isAdmin)
             {
                 AdminBtn.Content = "🛡️ Админ: АКТИВЕН";
-                AdminBtn.Background = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#16A34A"));
+                AdminBtn.Background = new System.Windows.Media.SolidColorBrush(
+                    (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#16A34A"));
             }
+
+            bool hipsInit = SettingsHelper.GetHipsEnabled();
+            CbHipsShield.IsChecked = hipsInit;
+            NetworkAndHipsModule.SetHipsState(hipsInit, this, save: false);
 
             CbAutoStart.IsChecked = SettingsHelper.IsAutoStartEnabled();
             CbStartMin.IsChecked = SettingsHelper.GetStartMinimized();
             CbCloseTray.IsChecked = SettingsHelper.GetMinimizeOnClose();
 
+            CbHipsShield.Checked += (_, _) => NetworkAndHipsModule.SetHipsState(true, this);
+            CbHipsShield.Unchecked += (_, _) => NetworkAndHipsModule.SetHipsState(false, this);
             CbAutoStart.Checked += (_, _) => { SettingsHelper.SetAutoStart(true, CbStartMin.IsChecked == true); LogConsole("[CFG] Автозапуск включён."); };
             CbAutoStart.Unchecked += (_, _) => { SettingsHelper.SetAutoStart(false, false); LogConsole("[CFG] Автозапуск отключён."); };
             CbStartMin.Checked += (_, _) => { SettingsHelper.SetStartMinimized(true); LogConsole("[CFG] Старт в трей включён."); };
@@ -55,9 +62,14 @@ namespace KillSwitch
             LogConsole(isAdmin ? "[ADMIN] Права Администратора активны." : "[USER] Запущено без прав Администратора.");
             if (args.Contains("--minimized")) Hide();
         }
+
+        public void SyncHipsCheckbox(bool enabled)
+        {
+            if (CbHipsShield.IsChecked != enabled) CbHipsShield.IsChecked = enabled;
+        }
         private void SetupTrayIcon()
         {
-            _trayIcon = new WinForms.NotifyIcon { Icon = SystemIcons.Shield, Text = "Interceptor Cockpit", Visible = true };
+            _trayIcon = new WinForms.NotifyIcon { Icon = SystemIcons.Shield, Text = "KillSwitch v1.0.1", Visible = true };
             var menu = new WinForms.ContextMenuStrip();
             menu.Items.Add("Открыть пульт", null, (_, _) => { Show(); WindowState = WindowState.Normal; Activate(); });
             menu.Items.Add("Выход", null, (_, _) => { _forceExit = true; _trayIcon.Visible = false; System.Windows.Application.Current.Shutdown(); });
@@ -77,18 +89,6 @@ namespace KillSwitch
             else LogConsole("[ADMIN] Программа уже работает с правами Администратора.");
         }
 
-        private void AlwaysAdmin_Changed(object sender, RoutedEventArgs e)
-        {
-            if (!IsLoaded) return;
-            bool state = AlwaysAdminCheck.IsChecked == true;
-            AdminHelper.SetAlwaysAdmin(state);
-            if (state && !AdminHelper.IsRunAsAdmin())
-            {
-                if (MessageBox.Show("Перезапустить программу прямо сейчас с правами Администратора?", "Режим Администратора", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
-                    AdminHelper.RestartAsAdmin(_currentTab);
-            }
-        }
-
         private void ClearSearchBtn_Click(object sender, RoutedEventArgs e) { SearchBox.Clear(); SearchBox.Focus(); }
         private void Link_Navigate(object sender, System.Windows.Navigation.RequestNavigateEventArgs e)
         {
@@ -102,15 +102,18 @@ namespace KillSwitch
         private void Window_KeyDown(object sender, KeyEventArgs e)
         {
             if (Keyboard.FocusedElement is TextBox) return;
-            if (e.Key == Key.F1) { e.Handled = true; HelpWindow.Show(this); } else if (e.Key == Key.O) SettingsPopup.IsOpen = !SettingsPopup.IsOpen;
+            if (e.Key == Key.F1) { e.Handled = true; HelpWindow.Show(this); }
+            else if (e.Key == Key.O) SettingsPopup.IsOpen = !SettingsPopup.IsOpen;
             else if (e.Key == Key.P) { _isCmdMode = false; ShellModeBtn.Content = "PS >"; OpenBigConsole_Click(sender, e); }
             else if (e.Key == Key.C) { _isCmdMode = true; ShellModeBtn.Content = "CMD >"; OpenBigConsole_Click(sender, e); }
             else if (e.Key == Key.Q) Close();
-            else if (e.Key == Key.Space) { e.Handled = true; GlobalScanRequested = true; LogConsole("[GLOBAL] Запуск сквозного сканирования всех вкладок..."); SwitchTab(_currentTab); }
+            else if (e.Key == Key.Space) { e.Handled = true; GlobalScanRequested = true; LogConsole("[GLOBAL] Запуск сквозного сканирования..."); SwitchTab(_currentTab); }
         }
-        private void MinerHuntBtn_Click(object sender, RoutedEventArgs e) { LogConsole("[HUNTER] Запуск охоты на скрытых майнеров-крыс..."); SwitchTab("Processes"); }
+
+        private void MinerHuntBtn_Click(object sender, RoutedEventArgs e) { LogConsole("[HUNTER] Запуск охоты на майнеров..."); SwitchTab("Processes"); }
         private void Nav_Click(object sender, RoutedEventArgs e) { if (sender is Button btn && btn.Tag is string tag) SwitchTab(tag); }
-        public void OpenProcessWithFilter(string kw) { SearchBox.Text = kw; SwitchTab("Processes"); }
+        public void OpenProcessWithFilter(string kw) { SearchBox.Text = kw.Trim(',', ' '); SwitchTab("Processes"); }
+
         public void SwitchTab(string tag, string filter = "")
         {
             _currentTab = tag;
@@ -123,16 +126,15 @@ namespace KillSwitch
                     b.Foreground = active ? new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#60CDFF")) : System.Windows.Media.Brushes.White;
                 }
             }
-
             ContentHost.Children.Clear();
-            if (tag == "Radar") { ContentHost.Children.Add(RadarModule.BuildView(this)); return; } if (tag == "Disks") { ContentHost.Children.Add(DiskAnalysisModule.BuildView(this)); return; } if (tag == "Installs") { ContentHost.Children.Add(InstallsModule.BuildView(this)); return; }
+            if (tag == "Radar") { ContentHost.Children.Add(RadarModule.BuildView(this)); return; }
+            if (tag == "Disks") { ContentHost.Children.Add(DiskAnalysisModule.BuildView(this)); return; }
+            if (tag == "Installs") { ContentHost.Children.Add(InstallsModule.BuildView(this)); return; }
             if (tag == "Processes") { ContentHost.Children.Add(ProcessesModule.BuildView(this)); return; }
             if (tag == "Startup") { ContentHost.Children.Add(StartupAndTasksModule.BuildStartupView(this, filter)); return; }
-            if (tag == "Tasks") { ContentHost.Children.Add(StartupAndTasksModule.BuildTasksView(this, filter)); return; } if (tag == "Network") { ContentHost.Children.Add(NetworkAndHipsModule.BuildView(this)); return; }
-
-            ContentHost.Children.Add(new TextBlock { Text = $"Модуль [{tag}] готов к подключению на следующем шаге...", FontSize = 18, Foreground = System.Windows.Media.Brushes.Gray, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center });
+            if (tag == "Tasks") { ContentHost.Children.Add(StartupAndTasksModule.BuildTasksView(this, filter)); return; }
+            if (tag == "Network") { ContentHost.Children.Add(NetworkAndHipsModule.BuildView(this)); return; }
         }
-
         private void ShellModeBtn_Click(object sender, RoutedEventArgs e)
         {
             _isCmdMode = !_isCmdMode;
@@ -183,17 +185,3 @@ namespace KillSwitch
         }
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-

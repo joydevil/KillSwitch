@@ -1,12 +1,12 @@
 ﻿[Setup]
 AppName=KillSwitch
-AppVersion=1.0.0
+AppVersion=1.0.1
 AppPublisher=joydevil
 AppPublisherURL=https://t.me
 DefaultDirName={autopf}\KillSwitch
 DefaultGroupName=KillSwitch
 OutputDir=G:\Project\KillSwitch\Installer_Out
-OutputBaseFilename=KillSwitch_Setup_v1.0.0
+OutputBaseFilename=KillSwitch_Setup_v1.0.1
 Compression=lzma2
 SolidCompression=yes
 PrivilegesRequired=admin
@@ -22,8 +22,8 @@ Name: "desktopicon"; Description: "Создать ярлык на Рабочем
 Source: "G:\Project\KillSwitch\Release_Build\KillSwitch.exe"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\KillSwitch v1.0.0"; Filename: "{app}\KillSwitch.exe"
-Name: "{autodesktop}\KillSwitch v1.0.0"; Filename: "{app}\KillSwitch.exe"; Tasks: desktopicon
+Name: "{group}\KillSwitch v1.0.1"; Filename: "{app}\KillSwitch.exe"
+Name: "{autodesktop}\KillSwitch v1.0.1"; Filename: "{app}\KillSwitch.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\KillSwitch.exe"; Description: "Запустить KillSwitch v1.0.0"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\KillSwitch.exe"; Description: "Запустить KillSwitch v1.0.1"; Flags: nowait postinstall skipifsilent
