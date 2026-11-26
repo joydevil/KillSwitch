@@ -1,7 +1,7 @@
 <Window x:Class="KillSwitch.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="⚡ KILLSWITCH v1.0.1 — Контроль процессов и защита от майнеров" Height="780" Width="1260"
+        Icon="app.ico" Title="⚡ KILLSWITCH v1.0.1 — Контроль процессов и защита от майнеров" Height="780" Width="1260"
         WindowStartupLocation="CenterScreen" Background="#1C1C1C" Foreground="White" PreviewKeyDown="Window_KeyDown">
     <Grid Background="#1C1C1C">
         <Grid.RowDefinitions>

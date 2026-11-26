@@ -1,4 +1,5 @@
 ﻿[Setup]
+SetupIconFile=G:\Project\KillSwitch\app.ico
 AppName=KillSwitch
 AppVersion=1.0.1
 AppPublisher=joydevil

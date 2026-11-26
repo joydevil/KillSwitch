@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
@@ -69,7 +69,7 @@ namespace KillSwitch
         }
         private void SetupTrayIcon()
         {
-            _trayIcon = new WinForms.NotifyIcon { Icon = SystemIcons.Shield, Text = "KillSwitch v1.0.1", Visible = true };
+            _trayIcon = new WinForms.NotifyIcon { Icon = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!) ?? SystemIcons.Shield, Text = "KillSwitch v1.0.1", Visible = true };
             var menu = new WinForms.ContextMenuStrip();
             menu.Items.Add("Открыть пульт", null, (_, _) => { Show(); WindowState = WindowState.Normal; Activate(); });
             menu.Items.Add("Выход", null, (_, _) => { _forceExit = true; _trayIcon.Visible = false; System.Windows.Application.Current.Shutdown(); });
