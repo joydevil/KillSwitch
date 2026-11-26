@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -120,11 +120,12 @@ namespace KillSwitch
             var cmdMap = new Dictionary<int, string>();
             try
             {
-                using var searcher = new ManagementObjectSearcher("SELECT ProcessId, CommandLine FROM Win32_Process");
-                foreach (ManagementObject obj in searcher.Get())
+                var psi = new ProcessStartInfo("powershell.exe", "-NoProfile -Command \"Get-CimInstance Win32_Process | ForEach-Object { Write-Output ($_.ProcessId.ToString() + '|' + $_.CommandLine) }\"") { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true, StandardOutputEncoding = Encoding.UTF8 };
+                using var ps = Process.Start(psi);
+                foreach (var ln in ps!.StandardOutput.ReadToEnd().Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
                 {
-                    if (token.IsCancellationRequested) break;
-                    cmdMap[Convert.ToInt32(obj["ProcessId"])] = obj["CommandLine"]?.ToString() ?? "";
+                    int sep = ln.IndexOf('|');
+                    if (sep > 0 && int.TryParse(ln.Substring(0, sep), out int cpid)) cmdMap[cpid] = ln.Substring(sep + 1);
                 }
             }
             catch { }
